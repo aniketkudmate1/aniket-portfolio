@@ -249,8 +249,26 @@
   }
 
   /* ------------------------------------------------------------------------
-     Contact Form Validation & Demo Submission
+     Contact Form Validation & Formspree Submission
      ------------------------------------------------------------------------ */
+  const formStatus = document.getElementById("formStatus");
+  let isSubmitting = false;
+
+  function setFormStatus(type, message) {
+    if (!formStatus) return;
+    if (!message) {
+      formStatus.hidden = true;
+      formStatus.textContent = "";
+      formStatus.classList.remove("success", "error");
+      return;
+    }
+    formStatus.hidden = false;
+    formStatus.textContent = message;
+    formStatus.classList.remove("success", "error");
+    formStatus.classList.add(type);
+    formStatus.setAttribute("role", type === "error" ? "alert" : "status");
+  }
+
   function setFieldError(input, errorId, message) {
     const group = input.closest(".form-group");
     const errEl = document.getElementById(errorId);
@@ -307,12 +325,20 @@
       field.addEventListener("input", () => {
         const errId = `${field.id}Error`;
         setFieldError(field, errId, "");
+        if (formStatus && !formStatus.hidden) {
+          setFormStatus("", "");
+        }
       });
     });
 
-    contactForm.addEventListener("submit", (event) => {
+    contactForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (isSubmitting) return;
+
+      setFormStatus("", "");
+
       if (!validateForm()) {
+        setFormStatus("error", "Please fix the highlighted fields before sending.");
         showToast("Please fix the highlighted fields before sending.");
         return;
       }
@@ -320,17 +346,54 @@
       const submitBtn = document.getElementById("submitBtn");
       const label = submitBtn ? submitBtn.querySelector(".btn-label") : null;
       const originalText = label ? label.textContent : "Send Message";
+      const senderName = document.getElementById("name").value.trim();
 
-      if (submitBtn) submitBtn.disabled = true;
+      isSubmitting = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.setAttribute("aria-busy", "true");
+      }
       if (label) label.textContent = "Sending...";
 
-      setTimeout(() => {
-        const senderName = document.getElementById("name").value.trim();
-        contactForm.reset();
-        if (submitBtn) submitBtn.disabled = false;
+      try {
+        const response = await fetch(contactForm.action, {
+          method: "POST",
+          body: new FormData(contactForm),
+          headers: {
+            Accept: "application/json"
+          }
+        });
+
+        if (response.ok) {
+          contactForm.reset();
+          const successMsg = `Thanks, ${senderName}! Your message has been sent successfully.`;
+          setFormStatus("success", successMsg);
+          showToast(successMsg);
+        } else {
+          let errorMsg = "Something went wrong while sending your message. Please try again.";
+          try {
+            const data = await response.json();
+            if (data && Array.isArray(data.errors) && data.errors.length > 0) {
+              errorMsg = data.errors.map((err) => err.message).join(" ");
+            }
+          } catch {
+            // Fall back to default error message when response body is not JSON.
+          }
+          setFormStatus("error", errorMsg);
+          showToast(errorMsg);
+        }
+      } catch {
+        const networkMsg = "Unable to send message. Please check your internet connection and try again.";
+        setFormStatus("error", networkMsg);
+        showToast(networkMsg);
+      } finally {
+        isSubmitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute("aria-busy");
+        }
         if (label) label.textContent = originalText;
-        showToast(`Thanks, ${senderName}! Your message has been validated (demo mode).`);
-      }, 650);
+      }
     });
   }
 })();

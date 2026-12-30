@@ -513,7 +513,14 @@
             </div>
           </div>
 
-          <form class="contact-form spotlight-card reveal" id="contactForm" novalidate data-delay="100">
+          <form
+            class="contact-form spotlight-card reveal"
+            id="contactForm"
+            action="https://formspree.io/f/mdezjnan"
+            method="POST"
+            novalidate
+            data-delay="100"
+          >
             <div class="form-row">
               <div class="form-group">
                 <label for="name">Your Name</label>
@@ -539,6 +546,8 @@
               <span class="field-error" id="messageError" role="alert"></span>
             </div>
 
+            <div class="form-status" id="formStatus" role="status" aria-live="polite" hidden></div>
+
             <button type="submit" class="btn btn-primary btn-block" id="submitBtn">
               <span class="btn-label">Send Message</span>
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -547,7 +556,7 @@
               </svg>
             </button>
 
-            <p class="form-disclaimer">Demo form: validates inputs client-side until connected to a real email service.</p>
+            <p class="form-disclaimer">Messages are sent securely via Formspree.</p>
           </form>
         </div>
       </div>
